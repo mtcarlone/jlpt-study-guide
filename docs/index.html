@@ -82,6 +82,31 @@
     .feedback dl { font-size: .95rem; }
     .missed .m-q { font-size: 1.05rem; }
   }
+  /* Mix & match popup */
+  .mode-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .mode-row select { flex: 1; min-width: 0; }
+  dialog { background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: 14px;
+           padding: 0; width: calc(100% - 32px); max-width: 640px; max-height: calc(100dvh - 32px);
+           box-shadow: 0 20px 60px rgba(0, 0, 0, .6); }
+  dialog[open] { display: flex; flex-direction: column; }
+  dialog::backdrop { background: rgba(3, 4, 15, .72); backdrop-filter: blur(3px); }
+  .dlg-head, .dlg-foot { display: flex; align-items: center; gap: 8px; padding: 14px 18px; }
+  .dlg-head { border-bottom: 1px solid var(--border); }
+  .dlg-head h2 { font-size: 1.1rem; margin: 0; flex: 1; }
+  .dlg-foot { border-top: 1px solid var(--border); }
+  .dlg-body { overflow-y: auto; padding: 12px 18px; display: grid; gap: 10px; }
+  .dlg-tools { display: flex; gap: 8px; }
+  .dlg-tools button, .icon-btn { padding: 4px 10px; font-size: .85rem; }
+  .mix-type { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border: 1px solid var(--border);
+              border-radius: 10px; background: var(--chip); cursor: pointer; }
+  .mix-type:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  .mix-type input { margin-top: 5px; accent-color: var(--accent); width: 18px; height: 18px; flex: none; }
+  .mix-type .t-name { font-weight: 600; } .mix-type .t-count { color: var(--muted); font-size: .85rem; font-weight: 400; }
+  .mix-type .t-hint { color: var(--muted); font-size: .875rem; }
+  .mix-ex { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+  .mix-ex li { border-left: 2px solid var(--border); padding-left: 10px; font-size: .95rem; line-height: 1.9; }
+  .mix-ex .ex-q { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .mix-ex .ex-a { color: var(--accent-text); font-size: .875rem; line-height: 1.6; }
   .hidden { display: none !important; }
   kbd { font: .8rem ui-monospace, monospace; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; }
 </style>
@@ -93,7 +118,10 @@
   <section id="setup" class="card">
     <fieldset>
       <legend><label for="mode">Mode</label></legend>
-      <select id="mode"></select>
+      <div class="mode-row">
+        <select id="mode"></select>
+        <button type="button" id="mixBtn" class="hidden">Choose types…</button>
+      </div>
       <div class="hint" id="modeHint"></div>
     </fieldset>
     <fieldset>
@@ -165,6 +193,21 @@
     </div>
   </section>
 </main>
+
+<dialog id="mixDlg" aria-labelledby="mixTitle">
+  <div class="dlg-head">
+    <h2 id="mixTitle">Mix &amp; match question types</h2>
+    <button type="button" class="icon-btn" id="mixClose" aria-label="Close">✕</button>
+  </div>
+  <div class="dlg-body">
+    <div class="dlg-tools"><button type="button" id="mixAll">Select all</button><button type="button" id="mixNone">Clear</button></div>
+    <div id="mixList" style="display:grid;gap:10px"></div>
+  </div>
+  <div class="dlg-foot">
+    <span class="hint" id="mixSummary" style="margin:0"></span><span class="spacer"></span>
+    <button type="button" class="primary" id="mixDone">Done</button>
+  </div>
+</dialog>
 
 <script>
 (() => {
@@ -312,24 +355,37 @@
   }
   const wordPool = (w, lv) => lookalikesFirst(w, DATA.words.filter(x => lv.has(x.level)));
 
-  // Everything: a mix of every other mode. Items are interleaved by picking a random mode each
+  // Mixed quizzes draw from several modes. Items are interleaved by picking a random mode each
   // step, so a short quiz isn't dominated by the sentence modes (which have far more questions).
   const SUBMODES = Object.keys(MODES);
+  function mixed(modes, lv) {
+    const lists = modes.map(m => shuffle(MODES[m].items(lv).map(it => ({ id: `${m}:${it.id}`, m, it }))))
+      .filter(l => l.length);
+    const out = [];
+    while (lists.length) {
+      const k = Math.random() * lists.length | 0;
+      out.push(lists[k].pop());
+      if (!lists[k].length) lists.splice(k, 1);
+    }
+    return out;
+  }
+  const mixedQuestion = (w, lv) => ({ ...MODES[w.m].question(w.it, lv), mode: w.m });
+  MODES.custom = {
+    label: "Mix & match", balanced: true,
+    get hint() {
+      const n = mixModes.size;
+      return n ? `${n} type${n === 1 ? "" : "s"}: ${SUBMODES.filter(m => mixModes.has(m)).map(m => MODES[m].label).join(" · ")}`
+               : "No question types chosen yet — tap “Choose types…”.";
+    },
+    items: lv => mixed(SUBMODES.filter(m => mixModes.has(m)), lv),
+    question: mixedQuestion,
+  };
   MODES.everything = {
     label: "Everything (all modes mixed)", hint: "A random mix of every mode above.", balanced: true,
-    items(lv) {
-      const lists = SUBMODES.map(m => shuffle(MODES[m].items(lv).map(it => ({ id: `${m}:${it.id}`, m, it }))))
-        .filter(l => l.length);
-      const out = [];
-      while (lists.length) {
-        const k = Math.random() * lists.length | 0;
-        out.push(lists[k].pop());
-        if (!lists[k].length) lists.splice(k, 1);
-      }
-      return out;
-    },
-    question: (w, lv) => ({ ...MODES[w.m].question(w.it, lv), mode: w.m }),
+    items: lv => mixed(SUBMODES, lv),
+    question: mixedQuestion,
   };
+  let mixModes = new Set();
 
   // Answer labels for text modes are plain text; Japanese sentence modes are already-sanitized HTML.
   const isHtmlLabel = mode => mode === "reverse" || mode === "meaning";
@@ -357,18 +413,58 @@
     if (!DATA) return;
     const cfg = settings();
     $("modeHint").textContent = MODES[cfg.mode].hint;
+    $("mixBtn").classList.toggle("hidden", cfg.mode !== "custom");
     const n = pool(cfg).length;
     $("poolInfo").textContent = `${n} question${n === 1 ? "" : "s"} available` +
       (missedHistory.size ? ` · ${missedHistory.size} missed in history` : "");
     $("startBtn").disabled = n === 0;
-    try { localStorage.setItem("jlptQuiz.settings", JSON.stringify({ ...cfg, levels: [...cfg.levels] })); } catch {}
+    try { localStorage.setItem("jlptQuiz.settings", JSON.stringify({ ...cfg, levels: [...cfg.levels], mix: [...mixModes] })); } catch {}
   }
-  $("setup").addEventListener("change", refreshSetup);
+  $("setup").addEventListener("change", e => {
+    refreshSetup();
+    if (e.target.id === "mode" && e.target.value === "custom") openMix();
+  });
+
+  // ---------- mix & match popup ----------
+  // Lists every question type with its question count (at the chosen levels) and two real examples.
+  function openMix() {
+    const lv = settings().levels;
+    $("mixList").innerHTML = SUBMODES.map(m => {
+      const items = MODES[m].items(lv);
+      const ex = shuffle(items.slice()).slice(0, 2).map(it => {
+        const q = MODES[m].question(it, lv);
+        return `<li><div class="ex-q">${q.prompt}</div><div class="ex-a">→ ${labelHtml(m, q.answer)}</div></li>`;
+      }).join("");
+      return `<label class="mix-type"><input type="checkbox" value="${m}"${mixModes.has(m) ? " checked" : ""}>
+        <div><div class="t-name">${esc(MODES[m].label)} <span class="t-count">· ${items.length} questions</span></div>
+        <div class="t-hint">${esc(MODES[m].hint)}</div>${ex ? `<ul class="mix-ex">${ex}</ul>` : ""}</div></label>`;
+    }).join("");
+    updateMixSummary();
+    $("mixDlg").showModal();
+    $("mixDlg").querySelector(".dlg-body").scrollTop = 0;
+  }
+  const mixChecks = () => [...$("mixList").querySelectorAll("input")];
+  function updateMixSummary() {
+    const n = mixChecks().filter(c => c.checked).length;
+    $("mixSummary").textContent = n ? `${n} type${n === 1 ? "" : "s"} selected` : "Pick at least one type";
+  }
+  $("mixList").addEventListener("change", updateMixSummary);
+  $("mixAll").onclick = () => { mixChecks().forEach(c => c.checked = true); updateMixSummary(); };
+  $("mixNone").onclick = () => { mixChecks().forEach(c => c.checked = false); updateMixSummary(); };
+  // Closing the popup any way (Done, ✕, Esc, tapping the backdrop) keeps the boxes as ticked.
+  $("mixDlg").addEventListener("close", () => {
+    mixModes = new Set(mixChecks().filter(c => c.checked).map(c => c.value));
+    refreshSetup();
+  });
+  $("mixDone").onclick = $("mixClose").onclick = () => $("mixDlg").close();
+  $("mixDlg").addEventListener("click", e => { if (e.target === $("mixDlg")) $("mixDlg").close(); });
+  $("mixBtn").onclick = openMix;
 
   function restoreSettings() {
     let s; try { s = JSON.parse(localStorage.getItem("jlptQuiz.settings")); } catch {}
     if (!s) return;
     const set = (name, v) => { const el = document.querySelector(`input[name=${name}][value="${v}"]`); if (el) el.checked = true; };
+    if (Array.isArray(s.mix)) mixModes = new Set(s.mix.filter(m => SUBMODES.includes(m)));
     if (MODES[s.mode]) $("mode").value = s.mode;
     set("count", s.count); set("furi", s.furi);
     document.querySelectorAll("input[name=level]").forEach(el => el.checked = s.levels.includes(el.value));

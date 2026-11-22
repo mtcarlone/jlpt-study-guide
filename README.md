@@ -13,6 +13,7 @@ An interactive N5 / N4 grammar and vocabulary quiz built from `_quiz_bank.md`, h
 - Study notes: term → meaning
 - Study notes: word → reading
 - Vocabulary: word → meaning, kanji → reading, meaning → word (N5 + N4 vocabulary; use the Level chips to pick one or both)
+- Mix & match: tick any combination of the modes above in a popup that shows two examples of each
 - Everything: a random mix of all of the above
 
 Missed questions are re-asked at the end of each quiz until answered correctly, and are remembered in the browser for "Only questions I've missed".
