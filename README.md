@@ -1,12 +1,12 @@
 # JLPT Study Tool
 
-An interactive N5 / N4 grammar and vocabulary quiz built from `_quiz_bank.md`, hosted on GitHub Pages.
+An interactive N5 / N4 grammar and vocabulary quiz, hosted on GitHub Pages.
 
 **Live quiz:** https://mtcarlone.github.io/jlpt-study-guide/
 
 ## Quiz modes
 
-- Sentence → grammar point
+- Sentence → grammar point (skips points found in almost every sentence, like particles; wrong options never include grammar the sentence also uses)
 - Japanese → English
 - English → Japanese
 - Definition → grammar point
@@ -20,21 +20,27 @@ Missed questions are re-asked at the end of each quiz until answered correctly, 
 
 Keys: `1`–`4` answer, `Space` (or tapping anywhere outside the buttons) shows/hides furigana, `Enter` goes to the next question.
 
+## Content and credits
+
+| What | Source | License |
+| --- | --- | --- |
+| Example sentences, translations, furigana | [Tatoeba](https://tatoeba.org) | CC BY 2.0 FR |
+| N5 / N4 vocabulary | [Open Anki JLPT Decks](https://github.com/jamsinclair/open-anki-jlpt-decks), based on Jonathan Waller's JLPT lists | MIT / CC BY |
+| Grammar explanations | Written for this project | — |
+| Study notes | The author's own | — |
+
+Each grammar point links to its full lesson on [J-nihongo](https://j-nihongo.com) ("Learn more"), and each sentence links to its Tatoeba source.
+
 ## Updating the questions
 
-Edit `_quiz_bank.md`, then regenerate the quiz data:
+`docs/data.json` is generated in the sibling [language-quiz-me](../language-quiz-me) repo. Build it there, then copy it here:
 
 ```sh
-python3 scripts/build_quiz.py
+(cd ../language-quiz-me && npm run build:ja)
+./scripts/update_data.sh
 ```
 
-This writes `docs/data.json`. Commit and push both files; GitHub Pages redeploys automatically.
-
-The `## Vocabulary` section is generated from the j-nihongo.com N5 and N4 vocabulary lists, copied exactly as the site gives them. To refresh it:
-
-```sh
-python3 scripts/import_vocabulary.py && python3 scripts/build_quiz.py
-```
+Commit and push `docs/data.json`; GitHub Pages redeploys automatically.
 
 ## Running locally
 
