@@ -197,7 +197,7 @@
   </section>
   <p class="hint credits">
     Example sentences, translations and furigana from <a href="https://tatoeba.org" target="_blank" rel="noopener">Tatoeba</a>
-    (<a href="https://creativecommons.org/licenses/by/2.0/fr/" target="_blank" rel="noopener">CC BY 2.0 FR</a>).
+    (<a href="https://creativecommons.org/licenses/by/2.0/fr/" target="_blank" rel="noopener">CC BY 2.0 FR</a>); each question names the sentences' authors.
     Vocabulary from <a href="https://github.com/jamsinclair/open-anki-jlpt-decks" target="_blank" rel="noopener">Open Anki JLPT Decks</a>
     (MIT), based on Jonathan Waller's JLPT lists (CC BY). Grammar explanations written for this site;
     “Learn more” links go to <a href="https://j-nihongo.com" target="_blank" rel="noopener">J-nihongo</a>.
@@ -253,8 +253,10 @@
   const link = (href, text) => `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>`;
   // "Learn more" points to the full lesson on j-nihongo.com; sentences credit their Tatoeba source.
   const learnMore = c => c.url ? `<dt>Learn more</dt><dd>${link(c.url, "j-nihongo.com")}</dd>` : "";
-  const tatoeba = id => link(`https://tatoeba.org/en/sentences/show/${id}`, `#${id}`);
-  const source = s => s.src ? `<dt>Source</dt><dd>Tatoeba ${tatoeba(s.src.ja)} · ${tatoeba(s.src.en)} (CC BY 2.0 FR)</dd>` : "";
+  // Tatoeba's license (CC BY 2.0 FR) requires naming each sentence's author.
+  const tatoeba = (id, by) => `${link(`https://tatoeba.org/en/sentences/show/${encodeURIComponent(id)}`, `#${id}`)} by ${link(`https://tatoeba.org/en/user/profile/${encodeURIComponent(by)}`, by)}`;
+  const source = s => !s.src ? "<dt>Source</dt><dd>Original example written for this guide</dd>" :
+    `<dt>Source</dt><dd>Tatoeba ${tatoeba(s.src.ja, s.src.jaBy)} · ${tatoeba(s.src.en, s.src.enBy)} (CC BY 2.0 FR)</dd>`;
   // Grammar names usable as wrong answers: skips points found in almost every sentence (particles,
   // basic forms) and any the sentence also uses, so only one option is right.
   const grammarNames = (lv, exclude = []) =>
