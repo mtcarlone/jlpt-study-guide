@@ -1,5 +1,8 @@
 # JLPT Study Tool
 
+> **There's a newer version:** [pleasequizme.com](https://pleasequizme.com/ja), with N5–N1 vocabulary, more question types
+> and community stats. This page stays up as it is.
+
 An interactive N5 / N4 grammar and vocabulary quiz, hosted on GitHub Pages.
 
 **Live quiz:** https://mtcarlone.github.io/jlpt-study-guide/
